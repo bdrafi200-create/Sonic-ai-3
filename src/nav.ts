@@ -1,4 +1,5 @@
 import {
+  BellRing,
   Bot,
   Code2,
   Cpu,
@@ -39,6 +40,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/live', label: 'Live Info', icon: Radio, group: 'system' },
   { to: '/devices', label: 'Devices', icon: Smartphone, group: 'system' },
   { to: '/developer', label: 'Developer Studio', icon: Code2, group: 'system' },
+  { to: '/reminders', label: 'Reminders', icon: BellRing, group: 'system' },
   { to: '/security', label: 'Security Center', icon: ShieldCheck, group: 'system' },
   { to: '/settings', label: 'Settings', icon: Settings, group: 'system' },
 ];
@@ -64,6 +66,7 @@ export const ROUTE_META: Record<string, { title: string; subtitle: string; icon:
   '/live': { title: 'Live Information', subtitle: 'Clock and open weather data', icon: Radio },
   '/devices': { title: 'Devices & Control', subtitle: 'What this platform can actually do', icon: Smartphone },
   '/developer': { title: 'Developer Studio', subtitle: 'Models, usage, performance, logs', icon: Code2 },
+  '/reminders': { title: 'Reminders', subtitle: 'Local scheduled reminders', icon: BellRing },
   '/security': { title: 'Security Center', subtitle: 'Key vault, permissions, audit trail', icon: ShieldCheck },
   '/settings': { title: 'Settings', subtitle: 'Provider, voice, privacy, backup', icon: Settings },
 };

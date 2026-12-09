@@ -90,3 +90,22 @@ The repository arrived with a single prebuilt HTML bundle and no source, so Phas
 
 - **Implemented:** `tsc -b` clean, `vite build` succeeds, browser verification of all routes and core flows (see `docs/TEST-REPORT.md`).
 - **Not done:** Android APK and desktop installer — no Android SDK or Tauri toolchain in this environment, and no native shell exists yet.
+
+## Phase 13 — Unified command system
+
+- **Implemented:** `src/lib/commands/spec.ts` declares every command (11 groups: general, voice, memory, apps, web, files, agent, visual, device, config, reminders) with aliases, usage and summary, plus a pure `parseCommand` that matches the whole message (optional `SONIC` / `hey SONIC` prefix), prefers the most specific alias and returns `unknown` for an unrecognised prefixed verb. `execute.ts` maps each id to a real handler over the existing stores and skills; `host.ts` gives handlers navigation and stop-generation without a circular import. Chat routes a parsed command to its handler instead of the model, and the reply is labelled `command`.
+- **Works:** verified live — `SONIC STATUS` returned a real status report, `SONIC HELP` listed the catalogue, `SONIC REMIND ME … AT 23:45` created a reminder.
+- **Honest gaps:** app launching, screenshots and OS control answer with the actual reason (no native bridge) rather than pretending.
+
+## Phase 14 — Reminders & automation
+
+- **Implemented:** `ReminderRecord` (one-shot / daily / weekly), IndexedDB store, `parseWhen` for "in 20 minutes", "18:30", "6:30 pm", "tomorrow 9:00", a 15 s foreground scheduler that raises in-app and (when enabled) system notifications, and a Reminders page with create, pause, delete and an explicit "only while this tab is open" note.
+- **Works:** created a reminder through the form and via `SONIC REMIND ME`, listed both, deleted both, empty state restored.
+- **Not verified:** an actual firing tick (would require waiting for the scheduled minute).
+- **Not done:** OS-level background scheduling — impossible for a web page, and stated as such in the UI.
+
+## Phase 15 — Automated tests & matrix
+
+- **Implemented:** Vitest suites for the command parser (including "every usage parses to its own id"), reminder time parsing/occurrence maths and formatting helpers; `docs/IMPLEMENTATION-MATRIX.md` with per-feature status.
+- **Works:** `npx vitest run` → 22 tests in 3 files pass; `npx tsc -b` clean; `npx vite build` succeeds.
+- **Not done:** UI, security and performance suites are not automated.

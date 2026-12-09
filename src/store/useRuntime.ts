@@ -9,6 +9,9 @@ interface RuntimeState {
   notifications: NotificationItem[];
   tasks: AgentTask[];
   voiceState: VoiceState;
+  /** Increments when a command asks the assistant to start listening. */
+  listenRequest: number;
+  requestListen: () => void;
   log: (category: ActivityCategory, message: string, level?: ActivityEntry['level']) => void;
   notify: (title: string, body: string, level?: NotificationItem['level']) => void;
   markAllRead: () => void;
@@ -29,6 +32,8 @@ export const useRuntime = create<RuntimeState>()(
       notifications: [],
       tasks: [],
       voiceState: 'idle',
+      listenRequest: 0,
+      requestListen: () => set((state) => ({ listenRequest: state.listenRequest + 1 })),
       log: (category, message, level = 'info') =>
         set((state) => ({
           activity: cap(

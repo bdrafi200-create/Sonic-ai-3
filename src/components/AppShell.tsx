@@ -19,6 +19,8 @@ import { Badge } from './ui/kit';
 import { NotificationsDrawer } from './NotificationsDrawer';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { timeAgo } from '../lib/format';
+import { registerCommandHost } from '../lib/commands/host';
+import { useReminderScheduler } from '../hooks/useReminderScheduler';
 
 function Sidebar() {
   const hasKey = useVault((state) => state.hasKey);
@@ -259,13 +261,22 @@ export default function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const unread = useRuntime((state) => state.notifications.filter((notification) => !notification.read).length);
   const loadConversations = useChatStore((state) => state.load);
+  const stopChat = useChatStore((state) => state.stop);
   const refreshVault = useVault((state) => state.refresh);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     void loadConversations();
     void refreshVault();
   }, [loadConversations, refreshVault]);
+
+  // Command handlers navigate and stop generation through this host bridge.
+  useEffect(() => {
+    registerCommandHost({ navigate, stopChat });
+  }, [navigate, stopChat]);
+
+  useReminderScheduler();
 
   useEffect(() => {
     window.scrollTo({ top: 0 });

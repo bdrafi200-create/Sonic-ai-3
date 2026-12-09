@@ -50,6 +50,19 @@ export interface ProjectRecord {
   updatedAt: number;
 }
 
+export type ReminderRepeat = 'none' | 'daily' | 'weekly';
+
+export interface ReminderRecord {
+  id: string;
+  text: string;
+  /** Next fire time (epoch ms). */
+  at: number;
+  repeat: ReminderRepeat;
+  enabled: boolean;
+  lastFiredAt?: number;
+  createdAt: number;
+}
+
 export type ActivityCategory = 'ai' | 'voice' | 'security' | 'agent' | 'skill' | 'memory' | 'system';
 
 export interface ActivityEntry {

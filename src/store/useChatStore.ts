@@ -6,6 +6,8 @@ import { runChat } from '../lib/ai/brain';
 import { AIError, toUserMessage, type ChatTurn } from '../lib/ai/provider';
 import { retrieveRelevant, saveMemory } from '../lib/memory/memoryStore';
 import { skillsSummary } from '../lib/skills/registry';
+import { parseCommand } from '../lib/commands/spec';
+import { runCommand } from '../lib/commands/execute';
 import { useSettings } from './useSettings';
 import { useRuntime } from './useRuntime';
 import { speak, cancelSpeech } from '../lib/voice/speech';
@@ -111,6 +113,51 @@ export const useChatStore = create<ChatState>()((set, get) => ({
   send: async (text, attachments = []) => {
     const trimmed = text.trim();
     if (!trimmed && attachments.length === 0) return;
+
+    // Unified command system: recognised commands run a real handler instead of
+    // being sent to the model. `SONIC STOP` must work while a reply is streaming.
+    const command = attachments.length === 0 ? parseCommand(trimmed) : null;
+    if (command) {
+      const runtime = useRuntime.getState();
+      let conversation = get().conversations.find((item) => item.id === get().activeId);
+      if (!conversation) {
+        const createdId = get().newConversation();
+        conversation = get().conversations.find((item) => item.id === createdId)!;
+      }
+      const replyId = newId('msg');
+      const withCommand: Conversation = {
+        ...conversation,
+        title: conversation.messages.length === 0 ? titleFromText(trimmed) : conversation.title,
+        messages: [
+          ...conversation.messages,
+          { id: newId('msg'), role: 'user', content: trimmed, createdAt: Date.now() },
+          { id: replyId, role: 'assistant', content: '', createdAt: Date.now(), model: 'command' },
+        ],
+        updatedAt: Date.now(),
+      };
+      set((state) => ({
+        conversations: state.conversations.map((item) => (item.id === withCommand.id ? withCommand : item)),
+        error: null,
+      }));
+      persist(withCommand);
+      runtime.log('system', `Command run: ${command.id}`);
+      const reply = await runCommand(command);
+      set((state) => ({
+        conversations: state.conversations.map((item) =>
+          item.id === withCommand.id
+            ? {
+                ...item,
+                messages: item.messages.map((message) => (message.id === replyId ? { ...message, content: reply } : message)),
+                updatedAt: Date.now(),
+              }
+            : item,
+        ),
+      }));
+      const finalConversation = get().conversations.find((item) => item.id === withCommand.id);
+      if (finalConversation) persist(finalConversation);
+      return;
+    }
+
     if (get().status === 'thinking') return;
 
     const settings = useSettings.getState();

@@ -14,6 +14,7 @@ import LivePage from './pages/Live';
 import DevicesPage from './pages/Devices';
 import DeveloperPage from './pages/Developer';
 import SecurityPage from './pages/Security';
+import RemindersPage from './pages/Reminders';
 import SettingsPage from './pages/Settings';
 import NotFound from './pages/NotFound';
 
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/live" element={<LivePage />} />
           <Route path="/devices" element={<DevicesPage />} />
           <Route path="/developer" element={<DeveloperPage />} />
+          <Route path="/reminders" element={<RemindersPage />} />
           <Route path="/security" element={<SecurityPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />

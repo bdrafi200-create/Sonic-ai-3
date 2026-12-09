@@ -44,6 +44,27 @@ These need hardware, credentials or a second participant and were **not** exerci
 5. **Android install (PWA) and Tauri/Android native bridge** — no shell is built in this environment.
 6. **Backup import** — export path is implemented; a downloaded file was not re-imported in the automation browser.
 
+## Run 2 — command system, reminders, tests
+
+Environment: same Compose dev stack (Vite dev server on host port 3000).
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| `npx tsc -b` | no output, exit 0 | Pass |
+| `npx vitest run` | 3 files, 22 tests passed | Pass |
+| `npx vite build` | built in 3.81 s (one chunk-size warning) | Pass |
+| `SONIC STATUS` in chat | Reply rendered a real report: model, key state, memory/reminder/task counts, platform, voice state; labelled `command` | Pass |
+| `SONIC HELP` | Command catalogue rendered | Pass |
+| Reminder form | "Verify reminder" created for 2026-12-10 09:00, listed, badge "1 ACTIVE" | Pass |
+| `SONIC REMIND ME … AT 23:45` | Reply "Reminder set for …" and the reminder appeared in the list | Pass |
+| Delete reminders | Both removed through the trash control + confirmation dialog; "No reminders yet" and "0 ACTIVE" restored | Pass |
+| Mobile layout (375 px) | `scrollWidth === clientWidth` (375) on the Reminders page | Pass |
+| Console | No error-level entries during the run | Pass |
+| Reminder firing | Not waited for — needs the scheduled minute to arrive | Not verified |
+| Command handlers that need a native bridge (open app, screenshot) | Return the honest "no bridge" explanation | Verified as refusal |
+
+Unit test files: `src/lib/commands/spec.test.ts`, `src/lib/reminders/time.test.ts`, `src/lib/format.test.ts`.
+
 ## Manual smoke test (5 minutes)
 
 1. Open Settings → paste a Gemini key → **Test connection** (expect a short “OK”).

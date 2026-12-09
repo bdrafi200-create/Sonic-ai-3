@@ -9,6 +9,7 @@ export const stores = {
   conversations: createStore('sonic-conversations', 'items'),
   projects: createStore('sonic-projects', 'items'),
   vault: createStore('sonic-vault', 'items'),
+  reminders: createStore('sonic-reminders', 'items'),
 };
 
 export async function putRecord<T extends { id: string }>(

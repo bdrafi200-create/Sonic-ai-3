@@ -23,6 +23,7 @@ export function Composer({ busy, autoListen, onSend, onStop }: Props) {
   const [attachments, setAttachments] = useState<AttachmentPayload[]>([]);
   const [reading, setReading] = useState(false);
   const settings = useSettings();
+  const listenRequest = useRuntime((state) => state.listenRequest);
   const notify = useRuntime((state) => state.notify);
   const setVoiceState = useRuntime((state) => state.setVoiceState);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -51,6 +52,12 @@ export function Composer({ busy, autoListen, onSend, onStop }: Props) {
     // Only react to the initial auto-listen request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // "SONIC LISTEN" asks the composer to open the microphone.
+  useEffect(() => {
+    if (listenRequest > 0 && supported) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listenRequest]);
 
   useEffect(() => {
     const node = textareaRef.current;
