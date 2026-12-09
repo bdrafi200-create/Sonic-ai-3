@@ -1,0 +1,25 @@
+{
+  "name": "SONIC AI ULTIMATE",
+  "short_name": "SONIC AI",
+  "description": "Holographic personal AI assistant with bilingual voice, memory, skills, an approval-gated agent and a visual workspace. Uses your own API key.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05080D",
+  "theme_color": "#05080D",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

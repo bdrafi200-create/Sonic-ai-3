@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SONIC AI">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A1420"/>
+      <stop offset="1" stop-color="#05080D"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#36DDF2"/>
+      <stop offset="1" stop-color="#9375FF"/>
+    </linearGradient>
+    <radialGradient id="core" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#C9FBFF"/>
+      <stop offset="0.45" stop-color="#36DDF2"/>
+      <stop offset="1" stop-color="#9375FF"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="url(#ring)" stroke-width="10" opacity="0.55"/>
+  <ellipse cx="256" cy="256" rx="196" ry="72" fill="none" stroke="url(#ring)" stroke-width="8" opacity="0.4" transform="rotate(-24 256 256)"/>
+  <circle cx="256" cy="256" r="86" fill="url(#core)" opacity="0.95"/>
+  <circle cx="256" cy="256" r="118" fill="none" stroke="#36DDF2" stroke-width="3" opacity="0.5"/>
+  <path d="M150 256c0-58 47-106 106-106" fill="none" stroke="#F3F7FA" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="356" cy="150" r="9" fill="#35DB9A"/>
+</svg>
