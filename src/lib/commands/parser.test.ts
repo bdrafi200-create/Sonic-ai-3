@@ -64,4 +64,18 @@ describe('natural language intents', () => {
   it('leaves ordinary questions to the AI', () => {
     expect(detectIntent('what is a monad?')).toBeNull();
   });
+
+  it('maps plain interruption words onto the voice commands', () => {
+    expect(detectIntent('stop')?.id).toBe('general.stop');
+    expect(detectIntent('be quiet')?.id).toBe('general.stop');
+    expect(detectIntent('pause')?.id).toBe('general.pause');
+    expect(detectIntent('never mind')?.id).toBe('general.cancel');
+    expect(detectIntent('mute')?.id).toBe('voice.mute');
+  });
+
+  it('parses pause, rest and the explicit stop listening command', () => {
+    expect(parseCommand('SONIC PAUSE')?.id).toBe('general.pause');
+    expect(parseCommand('SONIC REST')?.id).toBe('general.rest');
+    expect(parseCommand('SONIC STOP LISTENING')?.id).toBe('voice.stopListening');
+  });
 });

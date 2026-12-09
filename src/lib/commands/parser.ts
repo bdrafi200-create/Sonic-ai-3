@@ -41,6 +41,8 @@ export const RULES: CommandRule[] = [
   { id: 'general.status', group: 'A', title: 'System status', example: 'SONIC STATUS', re: /^sonic\s+status$/i },
   { id: 'general.about', group: 'A', title: 'About SONIC AI', example: 'SONIC ABOUT', re: /^sonic\s+about$/i },
   { id: 'general.stop', group: 'A', title: 'Stop current activity', example: 'SONIC STOP', re: /^sonic\s+stop$/i },
+  { id: 'general.pause', group: 'A', title: 'Pause current activity', example: 'SONIC PAUSE', re: /^sonic\s+pause$/i },
+  { id: 'general.rest', group: 'A', title: 'Rest the avatar', example: 'SONIC REST', re: /^sonic\s+(?:rest|sleep)$/i },
   { id: 'general.cancel', group: 'A', title: 'Cancel current activity', example: 'SONIC CANCEL', re: /^sonic\s+cancel$/i },
   { id: 'general.restart', group: 'A', title: 'Restart session', example: 'SONIC RESTART', re: /^sonic\s+restart$/i, needsConfirm: true },
 
@@ -148,13 +150,17 @@ export function parseCommand(input: string): ParsedCommand | null {
 
 /** Natural-language fallbacks mapped onto the same command ids. */
 const NATURAL: { id: string; group: CommandGroup; title: string; re: RegExp; args: string[] }[] = [
+  { id: 'general.stop', group: 'A', title: 'Stop current activity', re: /^(?:stop|stop\s+it|be\s+quiet|quiet|shut\s+up)$/i, args: [] },
+  { id: 'general.pause', group: 'A', title: 'Pause current activity', re: /^(?:pause|hold\s+on|wait)$/i, args: [] },
+  { id: 'general.cancel', group: 'A', title: 'Cancel current activity', re: /^(?:cancel|never\s+mind|forget\s+it)$/i, args: [] },
+  { id: 'voice.mute', group: 'B', title: 'Mute voice output', re: /^(?:mute|mute\s+yourself|silence)$/i, args: [] },
+  { id: 'voice.stopListening', group: 'B', title: 'Stop listening', re: /^(?:stop\s+listening|stop\s+the\s+microphone)$/i, args: [] },
   { id: 'reminder.create', group: 'K', title: 'Create a reminder', re: /^(?:please\s+)?remind\s+me\s+(?:to\s+)?(.+?)\s+(?:at|by)\s+(.+)$/i, args: ['text', 'when'] },
   { id: 'memory.remember', group: 'C', title: 'Save a memory', re: /^(?:please\s+)?remember\s+(?:that\s+)?(.+)$/i, args: ['content'] },
   { id: 'web.search', group: 'E', title: 'Search the web', re: /^(?:search|google|look\s+up)\s+(?:for\s+)?(.+)$/i, args: ['query'] },
   { id: 'web.open', group: 'E', title: 'Open a website', re: /^(?:open|go\s+to|visit)\s+((?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?)$/i, args: ['url'] },
   { id: 'task.create', group: 'G', title: 'Create a task', re: /^(?:create|make|start)\s+(?:a\s+)?task\s+(?:to\s+|for\s+)?(.+)$/i, args: ['description'] },
   { id: 'voice.listen', group: 'B', title: 'Start listening', re: /^(?:start\s+listening|listen\s+to\s+me)$/i, args: [] },
-  { id: 'voice.stopListening', group: 'B', title: 'Stop listening', re: /^(?:stop\s+listening|stop\s+the\s+microphone)$/i, args: [] },
   { id: 'device.status', group: 'I', title: 'Device status', re: /^(?:what(?:'s|\s+is)\s+my\s+device\s+status|device\s+status)$/i, args: [] },
 ];
 

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../lib/store';
 import { useSonic } from '../../lib/sonicApi';
-import { PERSONALITIES } from '../../lib/personality';
+import { MOODS, PERSONALITIES } from '../../lib/personality';
 import { listVoices } from '../../lib/voice';
 import { Badge, Button, Field, Icon, Select, Textarea } from '../ui';
 
 export default function CharacterPanel() {
-  const { state, patchSettings } = useApp();
+  const { state, patchSettings, setMood } = useApp();
   const { speak, voice } = useSonic();
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
@@ -51,6 +51,40 @@ export default function CharacterPanel() {
         )}
       </section>
 
+      <section>
+        <h3 className="label mb-2">Expression</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {(['subtle', 'balanced', 'expressive'] as const).map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => patchSettings({ expressiveness: level })}
+              aria-pressed={settings.expressiveness === level}
+              className={`rounded-xl border px-2 py-2 text-[11px] font-semibold uppercase tracking-wider capitalize transition ${settings.expressiveness === level ? 'border-cyan-400/50 bg-cyan-400/10 text-cyan-200' : 'border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/20'}`}
+            >
+              {level}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[11px] text-slate-500">
+          Controls how strongly the face and voice carry emotion. These are designed expressions, not real feelings.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {MOODS.map((mood) => (
+            <button
+              key={mood.id}
+              type="button"
+              onClick={() => setMood(mood.id)}
+              aria-pressed={state.mood === mood.id}
+              className={`rounded-full border px-2.5 py-1 text-[10.5px] transition ${state.mood === mood.id ? 'border-cyan-400/50 bg-cyan-400/10 text-cyan-200' : 'border-white/10 text-slate-400 hover:text-slate-200'}`}
+            >
+              {mood.name}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[10.5px] text-slate-600">Tap a mood to preview the avatar's expression.</p>
+      </section>
+
       <section className="grid gap-3 sm:grid-cols-2">
         <Field label="Preferred language">
           <Select value={settings.language} onChange={(e) => patchSettings({ language: e.target.value as typeof settings.language })}>
@@ -91,9 +125,12 @@ export default function CharacterPanel() {
                 className="w-full accent-cyan-400"
               />
             </Field>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="subtle" onClick={() => speak('Hello, I am SONIC AI. আপনার ব্যক্তিগত সহকারী প্রস্তুত।')}>
                 <Icon name="play" className="h-3 w-3" />Test voice
+              </Button>
+              <Button size="sm" variant={settings.continuousMode ? 'primary' : 'ghost'} onClick={() => patchSettings({ continuousMode: !settings.continuousMode })}>
+                <Icon name="refresh" className="h-3 w-3" />Continuous {settings.continuousMode ? 'on' : 'off'}
               </Button>
               <Badge tone={settings.muted ? 'warn' : 'ok'}>{settings.muted ? 'Muted' : 'Voice on'}</Badge>
             </div>

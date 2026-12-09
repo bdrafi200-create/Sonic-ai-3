@@ -1,5 +1,5 @@
 import type { AppState } from '../store';
-import type { AvatarState, ChatMessage, MemoryCategory, PanelId, Settings } from '../types';
+import type { AvatarState, ChatMessage, MemoryCategory, Mood, PanelId, Settings } from '../types';
 import type { SkillResult } from '../skills/registry';
 import { parseWhen } from '../reminders';
 import { parseClock } from '../reminders';
@@ -14,6 +14,7 @@ export interface CommandContext {
   pushMessage: (message: Pick<ChatMessage, 'role' | 'text'> & Partial<ChatMessage>) => ChatMessage;
   log: (kind: string, text: string, ok?: boolean) => void;
   setAvatar: (state: AvatarState) => void;
+  setMood?: (mood: Mood) => void;
   patchSettings: (patch: Partial<Settings>) => void;
   openPanel: (panel: PanelId) => void;
   speak: (text: string) => void;
@@ -71,6 +72,16 @@ export async function executeCommand(command: ParsedCommand, ctx: CommandContext
     case 'general.about':
       ctx.openPanel('about');
       return { ok: true, message: 'SONIC AI ULTIMATE — local-first personal assistant. Your API key, memories and conversations stay on this device.' };
+    case 'general.pause':
+      ctx.stopSpeaking();
+      ctx.stopListening();
+      ctx.setAvatar('idle');
+      return { ok: true, message: 'Paused. Say "listen" when you want to continue.' };
+    case 'general.rest':
+      ctx.stopSpeaking();
+      ctx.stopListening();
+      ctx.setAvatar('resting');
+      return { ok: true, message: 'Resting. Tap the microphone or send a message to wake me.' };
     case 'general.stop':
     case 'general.cancel':
       ctx.stopSpeaking();
@@ -370,6 +381,8 @@ export async function handleInput(input: string, ctx: CommandContext): Promise<b
     const outcome = await executeCommand(parsed, ctx);
     ctx.pushMessage({ role: 'assistant', text: outcome.message, error: !outcome.ok });
     ctx.log('command', `${parsed.id}: ${outcome.ok ? 'ok' : 'failed'}`, outcome.ok);
+    ctx.setMood?.(outcome.ok ? 'happy' : 'sad');
+    if (!outcome.ok) ctx.setAvatar('error');
     if (outcome.ok && !ctx.state.settings.muted) ctx.speak(outcome.message);
     return true;
   }
@@ -379,6 +392,8 @@ export async function handleInput(input: string, ctx: CommandContext): Promise<b
     const outcome = await executeCommand(intent, ctx);
     ctx.pushMessage({ role: 'assistant', text: outcome.message, error: !outcome.ok });
     ctx.log('intent', `${intent.id}: ${outcome.ok ? 'ok' : 'failed'}`, outcome.ok);
+    ctx.setMood?.(outcome.ok ? 'happy' : 'sad');
+    if (!outcome.ok) ctx.setAvatar('error');
     if (outcome.ok && !ctx.state.settings.muted) ctx.speak(outcome.message);
     return true;
   }

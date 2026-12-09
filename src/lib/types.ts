@@ -1,6 +1,11 @@
 export type AvatarState =
   | 'idle' | 'listening' | 'processing' | 'thinking'
-  | 'speaking' | 'executing' | 'error' | 'offline';
+  | 'speaking' | 'executing' | 'success' | 'error' | 'offline' | 'resting';
+
+/** Emotional expression shown on the avatar's face. Distinct from the activity state. */
+export type Mood =
+  | 'happy' | 'sad' | 'curious' | 'surprised'
+  | 'thoughtful' | 'excited' | 'focused' | 'calm' | 'resting';
 
 export interface Attachment {
   name: string;
@@ -67,6 +72,8 @@ export interface Settings {
   perfMode: 'low' | 'balanced' | 'high';
   autoMemory: boolean;
   confirmSensitive: boolean;
+  expressiveness: 'subtle' | 'balanced' | 'expressive';
+  continuousMode: boolean;
   selectedProviderId?: string;
   selectedModel?: string;
   companionUrl?: string;

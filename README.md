@@ -50,10 +50,10 @@ server) can be configured instead. See [`docs/API_KEYS.md`](docs/API_KEYS.md).
 | Area | Status |
 | --- | --- |
 | Dashboard, responsive desktop + mobile | working |
-| Holographic avatar (WebGL shader orb, 8 states, adaptive quality) | working |
+| Holographic avatar (WebGL core + animated face, 10 states, 9 moods, blink/gaze, speech-synced mouth) | working |
 | Chat with Gemini / OpenAI-compatible provider | working with your key |
 | Image understanding | working with a vision-capable key |
-| Voice input (Web Speech) + spoken replies | working where the browser supports it |
+| Voice input (Web Speech) + spoken replies, continuous conversation, barge-in | working where the browser supports it |
 | Memory: save, search, edit, delete, export, import | working, stored locally |
 | Commands A–K + natural-language intents | working, every command has a handler |
 | Skills engine (schemas, permissions, enable/disable) | working |
@@ -64,7 +64,7 @@ server) can be configured instead. See [`docs/API_KEYS.md`](docs/API_KEYS.md).
 | Developer Studio: HTML/CSS/JS editors + sandboxed preview | working |
 | Reminders with notifications | working while the tab is open |
 | Gesture control (pointer swipes) | working |
-| Android app (Kotlin/Compose) | source delivered in `android/` — not built here |
+| Android app (Kotlin/Compose), including the floating overlay avatar service | source delivered in `android/` — not compiled or device-tested here |
 | Desktop companion (PC actions) | runnable source in `desktop-companion/` |
 
 Honest limitations are listed in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) and in
@@ -82,6 +82,7 @@ SONIC OPEN APP <name>            SONIC SEARCH <query> / OPEN WEBSITE <url>
 SONIC CREATE TASK <request>      SONIC RUN|PAUSE|RESUME|CANCEL TASK <id> / TASK HISTORY
 SONIC OPEN VISUAL HUB            SONIC OPEN CODE EDITOR / CREATE WEBSITE <description>
 SONIC DEVICE STATUS              SONIC TAKE SCREENSHOT / SHARE <text>
+SONIC PAUSE / STOP / REST        SONIC MUTE / UNMUTE
 SONIC SET LANGUAGE bn            SONIC SET THEME light / SET PERSONALITY calm / SET MODEL <id>
 SONIC API STATUS / TEST API      SONIC PERMISSIONS
 SONIC REMIND ME <text> AT 18:30  SONIC SHOW REMINDERS / CANCEL REMINDER <id>
@@ -112,6 +113,8 @@ SONIC-AI-COMPLETE.html    original design reference bundle (unmodified)
 - Sensitive actions (deleting memories, cancelling tasks, restarting, PC commands) require confirmation.
 - The developer preview runs in a sandboxed iframe without same-origin access.
 - The desktop companion binds to `127.0.0.1`, requires a pairing token, and only runs allow-listed actions with no shell.
+- The floating avatar is a foreground service with a persistent notification and an on-avatar stop control; Android hides it over secure (`FLAG_SECURE`) windows automatically.
+- Screen capture only runs after Android's MediaProjection consent dialog, saves one frame, and shows a notification while active.
 - No hidden telemetry. Only what you send to your chosen AI provider leaves the device.
 
 ## Tests

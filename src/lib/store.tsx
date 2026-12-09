@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type {
-  ActivityLog, AgentTask, ApiKeyEntry, AvatarState,
+  ActivityLog, AgentTask, ApiKeyEntry, AvatarState, Mood,
   ChatMessage, MemoryEntry, Reminder, Settings,
 } from './types';
 import { readJson, writeJson } from './storage';
@@ -15,6 +15,7 @@ export interface AppState {
   reminders: Reminder[];
   activity: ActivityLog[];
   avatar: AvatarState;
+  mood: Mood;
   selectedCountry: string;
   disabledSkills: string[];
 }
@@ -29,6 +30,8 @@ export const defaultSettings: Settings = {
   perfMode: 'balanced',
   autoMemory: false,
   confirmSensitive: true,
+  expressiveness: 'balanced',
+  continuousMode: false,
 };
 
 const STATE_KEY = 'state';
@@ -50,6 +53,7 @@ function initialState(): AppState {
     reminders: Array.isArray(saved.reminders) ? saved.reminders : [],
     activity: Array.isArray(saved.activity) ? saved.activity : [],
     avatar: 'idle',
+    mood: 'calm',
     selectedCountry: saved.selectedCountry ?? 'BD',
     disabledSkills: Array.isArray(saved.disabledSkills) ? saved.disabledSkills : [],
   };
@@ -60,6 +64,7 @@ interface AppContextValue {
   set: (updater: (prev: AppState) => AppState) => void;
   pushMessage: (message: Pick<ChatMessage, 'role' | 'text'> & Partial<ChatMessage>) => ChatMessage;
   setAvatar: (state: AvatarState) => void;
+  setMood: (mood: Mood) => void;
   log: (kind: string, text: string, ok?: boolean) => void;
   patchSettings: (patch: Partial<Settings>) => void;
 }
@@ -71,9 +76,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  // Persist everything except the ephemeral avatar state.
+  // Persist everything except the ephemeral avatar state and expression.
   useEffect(() => {
-    const { avatar: _avatar, ...persisted } = state;
+    const { avatar: _avatar, mood: _mood, ...persisted } = state;
     writeJson(STATE_KEY, persisted);
   }, [state]);
 
@@ -100,6 +105,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((prev) => (prev.avatar === avatar ? prev : { ...prev, avatar }));
   }, []);
 
+  const setMood = useCallback((mood: Mood) => {
+    setState((prev) => (prev.mood === mood ? prev : { ...prev, mood }));
+  }, []);
+
   const log = useCallback<AppContextValue['log']>((kind, text, ok = true) => {
     setState((prev) => ({
       ...prev,
@@ -112,8 +121,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppContextValue>(
-    () => ({ state, set, pushMessage, setAvatar, log, patchSettings }),
-    [state, set, pushMessage, setAvatar, log, patchSettings],
+    () => ({ state, set, pushMessage, setAvatar, setMood, log, patchSettings }),
+    [state, set, pushMessage, setAvatar, setMood, log, patchSettings],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

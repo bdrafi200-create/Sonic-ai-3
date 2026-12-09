@@ -13,7 +13,8 @@ const NODES: { id: PanelId; label: string; icon: string; color: string; ring: st
 
 const STATE_LABEL: Record<AvatarState, string> = {
   idle: 'System ready', listening: 'Listening', processing: 'Processing', thinking: 'Thinking',
-  speaking: 'Speaking', executing: 'Executing', error: 'Needs attention', offline: 'Offline',
+  speaking: 'Speaking', executing: 'Executing', success: 'Done', error: 'Needs attention',
+  offline: 'Offline', resting: 'Resting',
 };
 
 export default function CenterStage({ onOpen, onPrompt }: { onOpen: (panel: PanelId) => void; onPrompt: (text: string) => void }) {
@@ -53,11 +54,16 @@ export default function CenterStage({ onOpen, onPrompt }: { onOpen: (panel: Pane
 
           <div className="order-1 flex min-h-[300px] flex-col rounded-2xl border border-white/[0.06] bg-[#03070f]/60 md:order-2 md:min-h-[360px]">
             <div className="relative min-h-0 flex-1">
-              <Avatar3D state={state.avatar} perfMode={state.settings.perfMode} />
+              <Avatar3D
+                state={state.avatar}
+                mood={state.mood}
+                expressiveness={state.settings.expressiveness}
+                perfMode={state.settings.perfMode}
+              />
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] px-3 py-2">
               <div className="flex items-center gap-2">
-                <Badge tone={state.avatar === 'error' ? 'error' : voice.listening ? 'ok' : 'info'} dot>{STATE_LABEL[state.avatar]}</Badge>
+                <Badge tone={state.avatar === 'error' ? 'error' : state.avatar === 'success' ? 'ok' : voice.listening ? 'ok' : 'info'} dot>{STATE_LABEL[state.avatar]}</Badge>
                 <span className="hidden text-[10px] uppercase tracking-[0.18em] text-slate-500 sm:inline">Holographic core</span>
               </div>
               <span className="font-mono text-[10px] text-slate-500">{state.settings.perfMode} quality</span>

@@ -120,6 +120,28 @@ export default function VoicePanel({ tab, onTab, draft }: { tab: 'voice' | 'chat
               <Button size="sm" variant="ghost" onClick={() => setText(lastAssistant.text.slice(0, 400))}>Copy to composer</Button>
             </div>
           )}
+
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => patchSettings({ continuousMode: !state.settings.continuousMode })}
+              aria-pressed={state.settings.continuousMode}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition ${state.settings.continuousMode ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-white/10 text-slate-400 hover:text-slate-200'}`}
+            >
+              <Icon name="refresh" className="h-3 w-3" />
+              Continuous {state.settings.continuousMode ? 'on' : 'off'}
+            </button>
+            {(voice.listening || voice.speaking) && (
+              <Button size="sm" variant="ghost" onClick={() => { voice.stop(); voice.stopSpeaking(); }}>
+                <Icon name="stop" className="h-3 w-3" /> Stop
+              </Button>
+            )}
+          </div>
+          {voice.listening && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> Microphone is active
+            </p>
+          )}
         </div>
       )}
 

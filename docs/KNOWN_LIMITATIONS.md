@@ -29,10 +29,17 @@ is hidden behind a working-looking control.
 
 - The **Android app** source is complete but was **not compiled here** (no Android SDK in this
   environment). Build it in Android Studio; the matrix marks Android rows as `PARTIAL` until then.
+  That includes the floating overlay avatar and the screen-capture service: the code is written,
+  but it has **not been run on a device**, so treat the acceptance test as still outstanding.
+- The **floating avatar** needs "Display over other apps". Android refuses to draw it over secure
+  (`FLAG_SECURE`) windows and may stop it under aggressive battery optimisation; both are platform
+  rules SONIC does not try to bypass.
+- **Mouth movement is amplitude-driven**, not phoneme lip-sync.
 - The **desktop companion** is runnable but must be started by you; the sandbox does not run it.
   It performs allow-listed actions only. Keyboard/mouse automation is not bundled — it needs a
   native input library added deliberately.
-- Android screen capture is scaffolded around MediaProjection consent but not wired end to end.
+- Android screen capture now runs end to end in source (consent → one frame → PNG → notification),
+  but it has not been exercised on a device in this environment.
 
 ## Data
 
@@ -43,4 +50,5 @@ is hidden behind a working-looking control.
 ## Accessibility / visual
 
 - The light theme is a reduced variant; the dark theme is the reference design.
-- The avatar is a shader orb, not a rigged character model with facial animation or lip-sync.
+- The avatar is a shader orb with a procedural face (eyes, gaze, blink, brows, mouth). It is not a
+  rigged 3D character model, and the mouth follows speech activity rather than phonemes.

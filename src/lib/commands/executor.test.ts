@@ -10,8 +10,9 @@ function makeCtx(): CommandContext {
     settings: {
       theme: 'dark', language: 'auto', personality: 'friendly', answerLength: 'balanced',
       rate: 1, muted: true, perfMode: 'balanced', autoMemory: false, confirmSensitive: true,
+      expressiveness: 'balanced', continuousMode: false,
     },
-    reminders: [], activity: [], avatar: 'idle', selectedCountry: 'BD', disabledSkills: [],
+    reminders: [], activity: [], avatar: 'idle', mood: 'calm', selectedCountry: 'BD', disabledSkills: [],
   };
   const messages: ChatMessage[] = [];
 

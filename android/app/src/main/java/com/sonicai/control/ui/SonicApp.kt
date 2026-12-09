@@ -52,11 +52,20 @@ import com.sonicai.control.data.MessageEntity
 
 private val TABS = listOf("Chat", "Memory", "Permissions", "Settings")
 
+private data class PermissionRow(
+    val name: String,
+    val why: String,
+    val actionLabel: String,
+    val action: () -> Unit
+)
+
 @Composable
 fun SonicApp(
     viewModel: SonicViewModel,
     onRequestMicrophone: () -> Unit,
-    onRequestNotifications: () -> Unit
+    onRequestNotifications: () -> Unit,
+    onToggleOverlay: () -> Unit,
+    onRequestScreenCapture: () -> Unit
 ) {
     var tab by remember { mutableStateOf(0) }
 
@@ -87,8 +96,8 @@ fun SonicApp(
             when (tab) {
                 0 -> ChatTab(viewModel)
                 1 -> MemoryTab(viewModel)
-                2 -> PermissionsTab(onRequestMicrophone, onRequestNotifications)
-                else -> SettingsTab(viewModel)
+                2 -> PermissionsTab(onRequestMicrophone, onRequestNotifications, onToggleOverlay, onRequestScreenCapture)
+                else -> SettingsTab(viewModel, onToggleOverlay, onRequestScreenCapture)
             }
         }
 
@@ -223,26 +232,57 @@ private fun MemoryTab(viewModel: SonicViewModel) {
 }
 
 @Composable
-private fun PermissionsTab(onRequestMicrophone: () -> Unit, onRequestNotifications: () -> Unit) {
+private fun PermissionsTab(
+    onRequestMicrophone: () -> Unit,
+    onRequestNotifications: () -> Unit,
+    onToggleOverlay: () -> Unit,
+    onRequestScreenCapture: () -> Unit
+) {
     val items = listOf(
-        Triple("Microphone", "Used for voice input with the platform recogniser. Audio goes to the device's speech service.", onRequestMicrophone),
-        Triple("Notifications", "Used for reminders. Without it, reminders stay silent.", onRequestNotifications),
-        Triple("Installed apps", "QUERY_ALL_PACKAGES lets “SONIC OPEN APP name” find an app. It only launches apps you ask for.", {}),
-        Triple("Screen capture", "MediaProjection asks for your consent every time; nothing is captured in the background.", {})
+        PermissionRow(
+            "Microphone",
+            "Used for voice input with the platform recogniser. Audio goes to the device's speech service, never to a SONIC server.",
+            "Request",
+            onRequestMicrophone
+        ),
+        PermissionRow(
+            "Notifications",
+            "Used for reminders and the persistent floating-avatar notification. Without it, reminders stay silent.",
+            "Request",
+            onRequestNotifications
+        ),
+        PermissionRow(
+            "Display over other apps",
+            "Keeps the avatar visible over other apps. Android shows its own settings screen; SONIC never enables it for you.",
+            "Open setting",
+            onToggleOverlay
+        ),
+        PermissionRow(
+            "Screen capture (MediaProjection)",
+            "Android asks for consent every single capture. Only one frame is saved, a notification stays visible, and nothing runs in the background.",
+            "Capture one frame",
+            onRequestScreenCapture
+        ),
+        PermissionRow(
+            "Installed apps",
+            "QUERY_ALL_PACKAGES lets “SONIC OPEN APP name” find an app. It only launches apps you ask for.",
+            "Explained",
+            {}
+        )
     )
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Text(
-                "Every permission is explained before it is requested. Nothing is granted silently.",
+                "Every permission is explained before it is requested. Nothing is granted silently, and every control can be switched off again.",
                 color = Color(0xFF94A3B8), fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp)
             )
         }
-        items(items) { (name, why, request) ->
+        items(items) { row ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1120))) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(name, color = Color(0xFFE2E8F0), fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                    Text(why, color = Color(0xFF94A3B8), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
-                    Button(onClick = request) { Text("Request", fontSize = 11.sp) }
+                    Text(row.name, color = Color(0xFFE2E8F0), fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text(row.why, color = Color(0xFF94A3B8), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+                    Button(onClick = row.action) { Text(row.actionLabel, fontSize = 11.sp) }
                 }
             }
         }
@@ -250,11 +290,35 @@ private fun PermissionsTab(onRequestMicrophone: () -> Unit, onRequestNotificatio
 }
 
 @Composable
-private fun SettingsTab(viewModel: SonicViewModel) {
+private fun SettingsTab(
+    viewModel: SonicViewModel,
+    onToggleOverlay: () -> Unit,
+    onRequestScreenCapture: () -> Unit
+) {
     var keyDraft by remember { mutableStateOf("") }
     var modelDraft by remember { mutableStateOf(viewModel.model) }
 
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1120))) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Floating avatar", color = Color(0xFFE2E8F0), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(
+                    if (viewModel.overlayRunning) {
+                        "Running over other apps. Tap the avatar to talk, drag to move, pinch to resize, long-press to shrink, × to stop."
+                    } else {
+                        "Off. Needs \"Display over other apps\". A persistent notification is always shown while it runs."
+                    },
+                    color = Color(0xFF94A3B8), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(onClick = onToggleOverlay) {
+                        Text(if (viewModel.overlayRunning) "Stop floating avatar" else "Start floating avatar", fontSize = 11.sp)
+                    }
+                    Button(onClick = onRequestScreenCapture) { Text("Capture screen", fontSize = 11.sp) }
+                }
+            }
+        }
+
         Text("API key", color = Color(0xFFE2E8F0), fontSize = 12.sp, fontWeight = FontWeight.Medium)
         Text(
             if (viewModel.apiKeyMask.isBlank()) "Not configured" else "Stored: ${viewModel.apiKeyMask}",
@@ -305,6 +369,14 @@ private fun SettingsTab(viewModel: SonicViewModel) {
             Spacer(Modifier.width(8.dp))
             Button(onClick = { viewModel.setMuted(!viewModel.muted) }) {
                 Text(if (viewModel.muted) "Muted — tap to unmute" else "On — tap to mute", fontSize = 11.sp)
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Continuous conversation", color = Color(0xFFE2E8F0), fontSize = 12.sp)
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { viewModel.setContinuous(!viewModel.continuous) }) {
+                Text(if (viewModel.continuous) "On — reopens the mic" else "Off — tap to enable", fontSize = 11.sp)
             }
         }
 

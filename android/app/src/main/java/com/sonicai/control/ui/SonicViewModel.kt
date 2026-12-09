@@ -2,6 +2,7 @@ package com.sonicai.control.ui
 
 import android.app.Application
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +19,7 @@ import com.sonicai.control.data.ActivityEntity
 import com.sonicai.control.data.MemoryEntity
 import com.sonicai.control.data.MessageEntity
 import com.sonicai.control.data.SonicDatabase
+import com.sonicai.control.overlay.OverlayService
 import com.sonicai.control.reminders.ReminderWorker
 import com.sonicai.control.security.KeystoreCrypto
 import com.sonicai.control.voice.SpeechManager
@@ -51,6 +53,15 @@ class SonicViewModel(app: Application) : AndroidViewModel(app) {
     var ttsReady by mutableStateOf(false)
         private set
     var statusMessage by mutableStateOf<String?>(null)
+    var avatarState by mutableStateOf("idle")
+        private set
+    var overlayRunning by mutableStateOf(OverlayService.isRunning)
+        private set
+    var continuous by mutableStateOf(prefs.getBoolean("continuous", false))
+
+    /** Set by the activity: opening the system consent dialogs needs an Activity. */
+    var onRequestScreenCapture: (() -> Unit)? = null
+    var onRequestOverlayPermission: (() -> Unit)? = null
 
     init {
         loadKey()
@@ -78,6 +89,36 @@ class SonicViewModel(app: Application) : AndroidViewModel(app) {
     fun setPersonality(value: String) { personality = value; prefs.edit().putString("personality", value).apply() }
     fun setMuted(value: Boolean) { muted = value; prefs.edit().putBoolean("muted", value).apply() }
     fun clearConversation() = viewModelScope.launch { dao.clearMessages() }
+    fun setContinuous(value: Boolean) {
+        continuous = value
+        prefs.edit().putBoolean("continuous", value).apply()
+    }
+
+    // ---- floating avatar ------------------------------------------------
+    fun refreshOverlayState() { overlayRunning = OverlayService.isRunning }
+
+    fun startOverlay() {
+        val app = getApplication<Application>()
+        if (!Settings.canDrawOverlays(app)) {
+            onRequestOverlayPermission?.invoke()
+            statusMessage = "Allow \"Display over other apps\" to show the floating avatar."
+            return
+        }
+        OverlayService.start(app)
+        overlayRunning = true
+        log("overlay", "Floating avatar started")
+    }
+
+    fun stopOverlay() {
+        OverlayService.stop(getApplication())
+        overlayRunning = false
+        log("overlay", "Floating avatar stopped")
+    }
+
+    private fun setAvatar(state: String) {
+        avatarState = state
+        OverlayService.setState(getApplication(), state)
+    }
 
     // ---- voice ----------------------------------------------------------
     fun startListening() {
@@ -86,28 +127,37 @@ class SonicViewModel(app: Application) : AndroidViewModel(app) {
             "en" -> "en-US"
             else -> java.util.Locale.getDefault().toLanguageTag()
         }
+        stopSpeaking()
         listening = true
+        setAvatar("listening")
         speech.listen(
             languageTag = tag,
             onPartial = { interim = it },
-            onFinal = { text -> interim = ""; listening = false; send(text) },
-            onError = { message -> listening = false; interim = ""; statusMessage = message }
+            onFinal = { text -> interim = ""; listening = false; setAvatar("thinking"); send(text) },
+            onError = { message -> listening = false; interim = ""; setAvatar("error"); statusMessage = message },
+            onRms = { level -> OverlayService.setLevel(getApplication(), level) }
         )
     }
 
-    fun stopListening() { speech.stopListening(); listening = false; interim = "" }
-    fun stopSpeaking() = speech.stopSpeaking()
+    fun stopListening() { speech.stopListening(); listening = false; interim = ""; setAvatar("idle") }
+    fun stopSpeaking() { speech.stopSpeaking(); setAvatar("idle") }
 
     private fun speak(text: String) {
-        if (muted || !ttsReady) return
+        if (muted || !ttsReady) { setAvatar("idle"); return }
         val tag = if (language == "bn") "bn-BD" else "en-US"
-        speech.speak(text, tag)
+        setAvatar("speaking")
+        val started = speech.speak(text, tag) {
+            setAvatar("idle")
+            if (continuous && !muted) startListening()
+        }
+        if (!started) setAvatar("idle")
     }
 
     // ---- chat + commands ------------------------------------------------
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
+        speech.stopSpeaking()
         viewModelScope.launch {
             dao.insertMessage(MessageEntity(role = "user", text = trimmed))
 
@@ -118,18 +168,22 @@ class SonicViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             if (command != null) {
+                setAvatar("executing")
                 val reply = runCommand(command)
                 dao.insertMessage(MessageEntity(role = "assistant", text = reply.first, error = !reply.second))
                 log("command", "${command.id}: ${if (reply.second) "ok" else "failed"}", reply.second)
+                setAvatar(if (reply.second) "success" else "error")
                 speak(reply.first)
                 return@launch
             }
 
             busy = true
+            setAvatar("thinking")
             val key = apiKey()
             if (key == null) {
                 val message = "No API key is configured. Open Settings and add your own Gemini key to enable real AI replies."
                 dao.insertMessage(MessageEntity(role = "assistant", text = message, error = true))
+                setAvatar("error")
                 busy = false
                 return@launch
             }
@@ -145,10 +199,12 @@ class SonicViewModel(app: Application) : AndroidViewModel(app) {
             result.onSuccess { answer ->
                 dao.insertMessage(MessageEntity(role = "assistant", text = answer))
                 log("ai", "$model replied")
+                setAvatar("success")
                 speak(answer)
             }.onFailure { error ->
                 dao.insertMessage(MessageEntity(role = "assistant", text = error.message ?: "Request failed.", error = true))
                 log("ai", error.message ?: "failed", false)
+                setAvatar("error")
             }
         }
     }
@@ -165,6 +221,28 @@ class SonicViewModel(app: Application) : AndroidViewModel(app) {
                 append("TTS: ${if (ttsReady) "ready" else "unavailable"}")
             } to true
             "general.stop" -> { stopSpeaking(); stopListening(); "Stopped." to true }
+            "general.pause" -> { stopSpeaking(); stopListening(); "Paused. Say \"listen\" to continue." to true }
+            "general.rest" -> { stopSpeaking(); stopListening(); setAvatar("resting"); "Resting. Tap the avatar to wake me." to true }
+            "overlay.start" -> {
+                if (Settings.canDrawOverlays(context)) {
+                    OverlayService.start(context)
+                    overlayRunning = true
+                    "Floating avatar started. Drag it, pinch to resize, long-press to shrink, × to stop." to true
+                } else {
+                    onRequestOverlayPermission?.invoke()
+                    "Overlay permission is not granted yet. Approve the system setting, then say it again." to false
+                }
+            }
+            "overlay.stop" -> { OverlayService.stop(context); overlayRunning = false; "Floating avatar stopped." to true }
+            "device.screenshot" -> {
+                val handler = onRequestScreenCapture
+                if (handler == null) {
+                    "Screen capture needs the app screen. Open SONIC and try again." to false
+                } else {
+                    handler.invoke()
+                    "Approve the Android screen-capture dialog to capture one frame. Nothing is recorded." to true
+                }
+            }
             "voice.listen" -> { startListening(); "Listening…" to true }
             "voice.stopListening" -> { stopListening(); "Microphone stopped." to true }
             "voice.mute" -> { setMuted(true); stopSpeaking(); "Voice output muted." to true }

@@ -18,6 +18,7 @@ import { planTask, makeTask, runTask } from './lib/agent/engine';
 import { handleInput, type CommandContext } from './lib/commands/executor';
 import { SpeechController, recognitionLang, speakText, speechSupport, stopSpeech } from './lib/voice';
 import { detectPerfMode } from './lib/perf';
+import { moodForState, moodForText } from './lib/personality';
 import { exportSnapshot } from './lib/storage';
 import { downloadText, newId, openExternal } from './lib/util';
 import type { AgentTask, Attachment, AvatarState, MemoryCategory, PanelId } from './lib/types';
@@ -57,7 +58,7 @@ interface ConfirmState { message: string; resolve: (value: boolean) => void }
 
 export default function App() {
   const app = useApp();
-  const { state, set, pushMessage, setAvatar, log, patchSettings } = app;
+  const { state, set, pushMessage, setAvatar, setMood, log, patchSettings } = app;
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -102,6 +103,7 @@ export default function App() {
     const settings = stateRef.current.settings;
     setSpeaking(true);
     setAvatar('speaking');
+    setMood(moodForText(text));
     speakText(text, {
       lang: settings.language === 'bn' ? 'bn-BD' : settings.language === 'en' ? 'en-US' : undefined,
       rate: settings.rate,
@@ -114,8 +116,13 @@ export default function App() {
       .finally(() => {
         setSpeaking(false);
         setAvatar('idle');
+        setMood('calm');
+        // Continuous conversation: reopen the microphone once SONIC has finished.
+        if (stateRef.current.settings.continuousMode && !stateRef.current.settings.muted) {
+          startListeningRef.current();
+        }
       });
-  }, [log, setAvatar]);
+  }, [log, setAvatar, setMood]);
 
   const runAI = useCallback(async (
     prompt: string,
@@ -144,6 +151,7 @@ export default function App() {
     const current = stateRef.current;
     setBusy(true);
     setAvatar('thinking');
+    setMood('thoughtful');
     const controller = new AbortController();
     abortRef.current = controller;
     try {
@@ -158,19 +166,22 @@ export default function App() {
       });
       pushMessage({ role: 'assistant', text: result.text, provider: result.provider, model: result.model });
       log('ai', `${result.provider} · ${result.model}`, true);
-      setAvatar('idle');
+      setAvatar('success');
+      setMood(moodForText(result.text));
       if (!current.settings.muted) speak(result.text);
+      else setTimeout(() => setAvatar('idle'), 1400);
     } catch (err) {
       const e = err instanceof AIError ? err : new AIError(err instanceof Error ? err.message : 'The request failed.');
       const message = e.hint ? `${e.message}\n\n${e.hint}` : e.message;
       pushMessage({ role: 'assistant', text: message, error: true });
       log('ai', e.message, false);
       setAvatar(e.code === 'aborted' ? 'idle' : 'error');
+      setMood(e.code === 'aborted' ? 'calm' : 'sad');
     } finally {
       setBusy(false);
       abortRef.current = null;
     }
-  }, [log, pushMessage, setAvatar, speak]);
+  }, [log, pushMessage, setAvatar, setMood, speak]);
 
   const saveMemory = useCallback((title: string, content: string, category?: MemoryCategory) => {
     const entry = createMemory({ title, content, category });
@@ -367,6 +378,7 @@ export default function App() {
   const sendMessage = useCallback(async (text: string, attachments?: Attachment[]) => {
     const trimmed = text.trim();
     if (!trimmed && !attachments?.length) return;
+    if (stateRef.current.avatar === 'resting') { setAvatar('idle'); setMood('calm'); }
     pushMessage({ role: 'user', text: trimmed, attachments });
     const handled = await handleInput(trimmed, commandCtxRef.current);
     if (!handled) await reply(trimmed, attachments);
@@ -381,6 +393,7 @@ export default function App() {
     pushMessage,
     log,
     setAvatar,
+    setMood,
     patchSettings,
     openPanel,
     speak,
@@ -405,23 +418,30 @@ export default function App() {
   const startListeningRef = useRef<() => void>(() => {});
   startListeningRef.current = () => {
     const settings = stateRef.current.settings;
+    // Barge-in: speaking stops the moment the user opens the microphone.
+    stopSpeech();
+    setSpeaking(false);
     const started = controllerRef.current.start({
       lang: recognitionLang(settings.language),
       onInterim: setInterim,
       onFinal: (text) => {
         setInterim('');
         setAvatar('idle');
-        if (text.trim()) sendRef.current(text.trim());
+        if (text.trim()) {
+          setMood('thoughtful');
+          sendRef.current(text.trim());
+        }
       },
       onError: (message) => {
         setInterim('');
         setListening(false);
         setAvatar('idle');
+        setMood('sad');
         toast(message, 'warn');
         log('voice', message, false);
       },
-      onStart: () => { setListening(true); setAvatar('listening'); },
-      onEnd: () => { setListening(false); setAvatar('idle'); },
+      onStart: () => { setListening(true); setAvatar('listening'); setMood('curious'); },
+      onEnd: () => { setListening(false); setAvatar('idle'); setMood('calm'); },
     });
     if (!started) setListening(false);
   };
@@ -432,6 +452,16 @@ export default function App() {
     root.classList.toggle('light', state.settings.theme === 'light');
     root.classList.toggle('dark', state.settings.theme !== 'light');
   }, [state.settings.theme]);
+
+  // Drift into the resting expression after a quiet minute.
+  useEffect(() => {
+    if (busy || listening || speaking) return;
+    const timer = setTimeout(() => {
+      setAvatar('resting');
+      setMood('resting');
+    }, 90000);
+    return () => clearTimeout(timer);
+  }, [state.messages.length, busy, listening, speaking, setAvatar, setMood]);
 
   // First-run performance detection
   useEffect(() => {
