@@ -1,0 +1,18 @@
+{
+  "allowedApps": {
+    "notepad": "notepad",
+    "calculator": "calc",
+    "files": "explorer",
+    "vscode": "code",
+    "terminal": "wt"
+  },
+  "allowedFolders": [
+    "~/Documents/Sonic"
+  ],
+  "allowedCommands": {
+    "disk-space": ["df", "-h"],
+    "system-summary": ["uname", "-a"]
+  },
+  "maxReadBytes": 200000,
+  "commandTimeoutMs": 15000
+}
